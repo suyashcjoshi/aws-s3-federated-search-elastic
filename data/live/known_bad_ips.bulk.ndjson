@@ -1,0 +1,10 @@
+{"index":{}}
+{"client_ip":"203.0.113.42","threat_label":"credential-stuffing"}
+{"index":{}}
+{"client_ip":"203.0.113.77","threat_label":"scanner"}
+{"index":{}}
+{"client_ip":"203.0.113.130","threat_label":"scanner"}
+{"index":{}}
+{"client_ip":"192.0.2.15","threat_label":"botnet"}
+{"index":{}}
+{"client_ip":"192.0.2.201","threat_label":"spam-source"}

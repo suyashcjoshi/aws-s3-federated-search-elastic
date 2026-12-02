@@ -1,0 +1,24 @@
+// Run in Kibana Discover (ES|QL mode), in the order shown in the video.
+// web_logs          = live index, last 7 days
+// web_logs_archive  = dataset on S3, previous 12 months, never ingested
+//
+// When a query includes the web_logs index, set the time picker to "Last 2 years".
+
+// 1. The S3 files answer like an index. The schema comes from the files, with no mapping.
+FROM web_logs_archive
+| LIMIT 10
+
+// 2. Failed logins by IP since September. year and month come from the folder names,
+//    so filtering on them first skips whole folders. One IP stands out.
+FROM web_logs_archive
+| WHERE year == 2026 AND month >= 9
+| WHERE status == 401
+| STATS failed_logins = COUNT(*) BY client_ip
+| SORT failed_logins DESC
+| LIMIT 10
+
+// 3. Live index and S3 files in one query. The IP has been active since March.
+FROM web_logs, web_logs_archive
+| WHERE client_ip == "203.0.113.42"
+| STATS hits = COUNT(*) BY month = DATE_TRUNC(1 month, @timestamp)
+| SORT month

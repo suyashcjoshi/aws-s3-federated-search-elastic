@@ -1,0 +1,7 @@
+# Run in Kibana > Dev Tools.
+# Delete the dataset first: a data source can't be deleted while a dataset uses it.
+
+DELETE /_query/dataset/web_logs_archive
+DELETE /_query/data_source/s3_federation
+DELETE /web_logs
+DELETE /known_bad_ips

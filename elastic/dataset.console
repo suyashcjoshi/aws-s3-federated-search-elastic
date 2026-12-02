@@ -1,0 +1,19 @@
+# Run in Kibana > Dev Tools.
+# Replace <BUCKET> and <BUCKET_REGION> with real values, without the angle brackets.
+#
+#   data_source          the connection you created in Kibana
+#   resource             the S3 folder; **/*.parquet matches files in every subfolder
+#   partition_detection  "hive" turns the year=/month= folder names into columns
+#   region               the bucket's Region; it must go inside "settings"
+
+PUT /_query/dataset/web_logs_archive
+{
+  "data_source": "s3_federation",
+  "resource": "s3://<BUCKET>/web_logs_archive/**/*.parquet",
+  "settings": {
+    "partition_detection": "hive",
+    "region": "<BUCKET_REGION>"
+  }
+}
+
+GET /_query/dataset/web_logs_archive
