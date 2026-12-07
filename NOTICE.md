@@ -1,6 +1,6 @@
 # Third-party notice
 
-The scripts `scripts/create-s3-bucket.sh`, `scripts/cleanup.sh` and `scripts/lib.sh` are adapted from
+The scripts `scripts/create-s3-bucket.sh`, `scripts/cleanup.sh`, `scripts/lib.sh` and the `iam/` scripts are adapted from
 https://github.com/Udayel/s3-federation-elasticsearch, used under the MIT License below.
 
 ```

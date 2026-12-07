@@ -1,0 +1,18 @@
+# Kibana > Dev Tools > Console
+# Recommended on Elastic Cloud Hosted: no AWS keys are stored in Elastic.
+# Get the role ARN from iam/setup-federated-identity.sh.
+# You can also do this step in the Kibana UI:
+#   Data management > ES|QL Data Federation > Connect data source > Amazon S3
+
+PUT /_query/data_source/s3_federation
+{
+  "type": "s3",
+  "description": "Web log archive for the ES|QL Data Federation demo",
+  "settings": {
+    "auth": "federated_identity",
+    "role_arn": "arn:aws:iam::<ACCOUNT_ID>:role/elastic-esql-federation-role",
+    "jwt_audience": "sts.amazonaws.com"
+  }
+}
+
+GET /_query/data_source/s3_federation

@@ -13,7 +13,8 @@ Elasticsearch has the last 7 days of web logs in a normal index. The 12 months b
 | `data/archive/` | 12 Parquet files, one per month, in `year=/month=` folders. These go to S3. |
 | `data/live/` | The last 7 days of logs, ready to load into an Elasticsearch index. |
 | `scripts/` | Create the bucket, upload the files, load the index, clean up. |
-| `elastic/` | The dataset request and the three demo queries. |
+| `iam/` | Create the read-only IAM role (federated identity) or user (static keys). |
+| `elastic/` | The data source and dataset requests, the three demo queries, and cleanup. |
 
 ## Sample data
 
@@ -70,20 +71,29 @@ bash scripts/load-live-index.sh
 
 This creates the `web_logs` index. You should see `"errors":false` and a count of 20600.
 
-### 4. Connect the bucket (data source)
+### 4. Give Elasticsearch read access
 
-1. In Kibana, go to **Data management > ES|QL Data Federation > Connect data source > Amazon S3**.
-2. Name it `s3_federation`.
-3. Choose **Federated Identity**, then **Manual**. No AWS keys are stored in Elastic.
-4. Run the three AWS CLI commands Kibana shows you. Use these names so the cleanup script can find them later:
+**Option A: federated identity (Elastic Cloud Hosted).** No AWS keys are stored in Elastic.
+
+1. In Kibana, go to **Data management > ES|QL Data Federation > Connect data source > Amazon S3**. Keep **Federated Identity**, choose **Manual**, and copy the issuer URL and the subject (`deployment:<id>`).
+2. Create the role:
 
 ```bash
-export BUCKET_NAME="$BUCKET"
-export POLICY_NAME="elastic-s3-federation-read-$BUCKET"
-export ROLE_NAME="elastic-esql-federation-role"
+bash iam/setup-federated-identity.sh "$BUCKET" "<JWT_ISSUER_URL>" "deployment:<deployment-id>"
 ```
 
-5. Paste the role ARN from the last command into Kibana and save.
+3. Paste the role ARN the script prints into the Kibana flyout, name the data source `s3_federation`, and click **Connect**. Or run [elastic/data-source-federated-identity.console](elastic/data-source-federated-identity.console) in Dev Tools.
+
+**Option B: static credentials (self-managed, ECE, ECK).** Federated identity isn't available there.
+
+```bash
+bash iam/setup-static-credentials.sh "$BUCKET" web_logs_archive
+aws iam create-access-key --user-name elasticsearch-s3-federation
+```
+
+Then run [elastic/data-source-static-credentials.console](elastic/data-source-static-credentials.console) in Dev Tools with the key pair.
+
+Either way, the policy allows only `s3:GetObject` on `web_logs_archive/*` and `s3:ListBucket` on the bucket.
 
 ### 5. Register the files (dataset)
 
@@ -154,11 +164,19 @@ The script asks you to type the bucket name before it deletes anything.
 |---|---|
 | `InvalidBucketName` | The dataset path still has a placeholder. Use the real bucket name, without angle brackets. |
 | `unknown field [region]` | `region` must be inside `settings`. |
-| `403 Access Denied` when you query | The bucket name in the IAM policy doesn't match the real bucket. |
+| `403 Access Denied` when you query | The dataset path and the IAM policy prefix don't match, or `s3:ListBucket` is missing. Check with `aws s3 ls "s3://$BUCKET/web_logs_archive/" --recursive`. |
+| Federated identity fails | The audience (`sts.amazonaws.com`) and subject (`deployment:<id>`) must match exactly. |
 | No results from Query 3 | The time picker is set to "Last 15 minutes". Widen it. |
 | "Unknown data source" in the editor for a new index | Reload the Kibana page. |
 
 Errors show up when you run a query, not when you create the data source or dataset. Add `?error_trace=true` to a request to see the full error.
+
+## Not yet verified
+
+Queries 1 and 3 have been run on a 9.6 hosted deployment. Still to check:
+
+- Query 2, the folder filter (`year` and `month` are confirmed to be numbers)
+- A `LOOKUP JOIN` from the dataset to a lookup index
 
 ## Costs
 
