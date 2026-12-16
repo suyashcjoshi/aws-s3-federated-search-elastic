@@ -5,7 +5,7 @@
 #
 # Creates an IAM user with a least-privilege read policy on the bucket prefix.
 # Use this for self-managed, ECE, or ECK clusters, where federated identity is
-# not available. On Elastic Cloud Hosted, prefer setup-federated-identity.sh so
+# not available. On Elastic Cloud Serverless or Hosted, prefer setup-federated-identity.sh so
 # no long-lived keys are stored in Elastic.
 #
 # Reference: https://www.elastic.co/docs/reference/query-languages/esql/esql-data-federation-static-credentials

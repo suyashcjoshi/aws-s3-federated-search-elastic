@@ -1,7 +1,7 @@
 #!/bin/bash
 # Adapted from https://github.com/Udayel/s3-federation-elasticsearch (MIT)
 ###############################################################################
-# Federated identity setup for ES|QL Data Federation (Elastic Cloud Hosted).
+# Federated identity setup for ES|QL Data Federation (Elastic Cloud Serverless and Hosted).
 #
 # Creates (or reuses) the IAM OIDC identity provider for your Elastic issuer,
 # an IAM role that only your deployment can assume via
@@ -11,7 +11,7 @@
 # Get <JWT_ISSUER_URL> and <JWT_SUBJECT> from Kibana:
 #   Data management > ES|QL Data Federation > Connect data source > Amazon S3
 #   > Authentication: Federated Identity > Setup method: Manual
-# The subject looks like  deployment:<deployment-id>
+# The subject looks like  project:<project-id> (Serverless) or deployment:<deployment-id> (Hosted)
 #
 # Alternative: choose "CloudFormation" in the same flyout to have Elastic's
 # template create the provider and role, then attach the policy from
@@ -28,7 +28,7 @@ Usage: bash iam/setup-federated-identity.sh <BUCKET> <JWT_ISSUER_URL> <JWT_SUBJE
 
   BUCKET          S3 bucket holding the data
   JWT_ISSUER_URL  Issuer URL shown in Kibana (https://...)
-  JWT_SUBJECT     Subject shown in Kibana, e.g. deployment:abc123
+  JWT_SUBJECT     Subject shown in Kibana, e.g. project:abc123 or deployment:abc123
   PREFIX          Key prefix to grant read access to (default: web_logs_archive)
   ROLE_NAME       IAM role name (default: elastic-esql-federation-role)
   JWT_AUDIENCE    Token audience (default: sts.amazonaws.com; must match the

@@ -27,17 +27,19 @@ The data is made up. It has about 1.17 million rows in S3 and 20,600 rows in the
 | 2026-03-01 00:01:27 | 198.18.33.240 | GET | /static/app.js | 304 | 0 | 205 |
 | 2026-03-02 01:23:06 | 203.0.113.42 | POST | /login | 401 | 330 | 70 |
 
-One IP address, `203.0.113.42`, is planted in the data. It has a burst of 600 failed logins in the index, and a smaller number every month in S3 going back to March 2026. The demo queries find it.
+The files have fixed dates. The S3 files cover 1 December 2025 to 20 November 2026. The index covers 9 to 16 December 2026.
+
+One IP address, `203.0.113.42`, is planted in the data. It has a burst of 600 failed logins in the index on 16 December, and a smaller number every month in S3 from March to November 2026. The demo queries find it.
 
 All IP addresses are from ranges reserved for testing and documentation.
 
 ## What you need
 
-- An Elastic Cloud Hosted deployment on version 9.6, with an Enterprise subscription
+- An Elastic Cloud Serverless project, or an Elastic Cloud Hosted deployment on version 9.6 with an Enterprise subscription
 - An AWS account and the AWS CLI
 - `curl`
 
-Create the deployment and the bucket in the same AWS Region. It is faster and avoids data transfer charges.
+Create the project or deployment and the bucket in the same AWS Region. It is faster and avoids data transfer charges.
 
 ## Steps
 
@@ -73,16 +75,18 @@ This creates the `web_logs` index. You should see `"errors":false` and a count o
 
 ### 4. Give Elasticsearch read access
 
-**Option A: federated identity (Elastic Cloud Hosted).** No AWS keys are stored in Elastic.
+**Option A: federated identity (Elastic Cloud Serverless and Hosted).** No AWS keys are stored in Elastic.
 
-1. In Kibana, go to **Data management > ES|QL Data Federation > Connect data source > Amazon S3**. Keep **Federated Identity**, choose **Manual**, and copy the issuer URL and the subject (`deployment:<id>`).
+1. In Kibana, go to **Data management > ES|QL Data Federation > Connect data source > Amazon S3**. Keep **Federated Identity**, choose **Manual**, and copy the issuer URL and the subject (`project:<id>` on Serverless, `deployment:<id>` on Hosted).
 2. Create the role:
 
 ```bash
-bash iam/setup-federated-identity.sh "$BUCKET" "<JWT_ISSUER_URL>" "deployment:<deployment-id>"
+bash iam/setup-federated-identity.sh "$BUCKET" "<JWT_ISSUER_URL>" "<SUBJECT>"
 ```
 
 3. Paste the role ARN the script prints into the Kibana flyout, name the data source `s3_federation`, and click **Connect**. Or run [elastic/data-source-federated-identity.console](elastic/data-source-federated-identity.console) in Dev Tools.
+
+The flyout's **Manual** option also shows three AWS CLI commands that do the same as the script: create the identity provider, the read policy and the role. Run all three in the same shell session, because each one uses variables set by the one before, and replace the bucket, policy and role name placeholders first. The **CloudFormation** option creates the identity provider and the role, but the role has no permissions: attach a read policy such as [iam/s3-federation-policy-template.json](iam/s3-federation-policy-template.json) before you query.
 
 **Option B: static credentials (self-managed, ECE, ECK).** Federated identity isn't available there.
 
@@ -111,7 +115,9 @@ PUT /_query/dataset/web_logs_archive
 }
 ```
 
-`partition_detection: hive` turns the `year=` and `month=` folder names into columns. You don't define a mapping; the schema is read from the files.
+Use the name of your own data source in `data_source`. `partition_detection: hive` turns the `year=` and `month=` folder names into columns. You don't define a mapping; the schema is read from the files.
+
+You can also create the dataset in Kibana under **ES|QL Data Federation > Datasets > Add dataset**. The resource must end with the file pattern, `**/*.parquet`, not at the folder. On the Schema step, enter `@timestamp` as the date field so the Kibana time picker works on the dataset.
 
 ### 6. Run the queries
 
@@ -141,12 +147,12 @@ Filtering on `year` and `month` first lets Elasticsearch skip the folders it doe
 
 ```esql
 FROM web_logs, web_logs_archive
-| WHERE client_ip == "203.0.113.42"
-| STATS hits = COUNT(*) BY month = DATE_TRUNC(1 month, @timestamp)
+| WHERE client_ip == "203.0.113.42" AND status == 401
+| STATS failed_logins = COUNT(*) BY month = DATE_TRUNC(1 month, @timestamp)
 | SORT month
 ```
 
-Set the time picker to "Last 2 years" before this one. You should see nine months, from 15 hits in March to 664 in November.
+Set the time picker to "Last 2 years" before this one. You should see ten months: 15 failed logins in March rising to 120 in October, 64 in November, and 600 in December. March to November come from S3 and December comes from the index. November is lower because the S3 files end on 20 November.
 
 ### 7. Clean up
 
@@ -165,7 +171,8 @@ The script asks you to type the bucket name before it deletes anything.
 | `InvalidBucketName` | The dataset path still has a placeholder. Use the real bucket name, without angle brackets. |
 | `unknown field [region]` | `region` must be inside `settings`. |
 | `403 Access Denied` when you query | The dataset path and the IAM policy prefix don't match, or `s3:ListBucket` is missing. Check with `aws s3 ls "s3://$BUCKET/web_logs_archive/" --recursive`. |
-| Federated identity fails | The audience (`sts.amazonaws.com`) and subject (`deployment:<id>`) must match exactly. |
+| Federated identity fails | The audience (`sts.amazonaws.com`) and subject (`project:<id>` or `deployment:<id>`) must match exactly. |
+| `Glob pattern matched no files`, or rows with no fields | The dataset's resource is wrong. It must end with `**/*.parquet`. |
 | No results from Query 3 | The time picker is set to "Last 15 minutes". Widen it. |
 | "Unknown data source" in the editor for a new index | Reload the Kibana page. |
 
@@ -173,18 +180,17 @@ Errors show up when you run a query, not when you create the data source or data
 
 ## Not yet verified
 
-Queries 1 and 3 have been run on a 9.6 hosted deployment. Still to check:
+All three queries have been run on an Elastic Cloud Serverless project with federated identity. Queries 1 and 3 have also been run on a 9.6 hosted deployment. Still to check:
 
-- Query 2, the folder filter (`year` and `month` are confirmed to be numbers)
 - A `LOOKUP JOIN` from the dataset to a lookup index
 
 ## Costs
 
-The S3 data is about 20 MB, so storage and request costs are a few cents. AWS charges for S3 requests on every federated query, and for data transfer if the deployment is not in the same Region as the bucket.
+The S3 data is about 20 MB, so storage and request costs are a few cents. AWS charges for S3 requests on every federated query, and for data transfer if the project or deployment is not in the same Region as the bucket.
 
 ## Regenerate the data (optional)
 
-The data files have fixed dates. To rebuild them ending at the current time:
+The data files have fixed dates. To rebuild them ending at the current time, with the index following straight on from the S3 files (the monthly numbers will differ from the ones above):
 
 ```bash
 python3 -m venv .venv && .venv/bin/pip install -r requirements.txt

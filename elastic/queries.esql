@@ -19,6 +19,6 @@ FROM web_logs_archive
 
 // 3. Live index and S3 files in one query. The IP has been active since March.
 FROM web_logs, web_logs_archive
-| WHERE client_ip == "203.0.113.42"
-| STATS hits = COUNT(*) BY month = DATE_TRUNC(1 month, @timestamp)
+| WHERE client_ip == "203.0.113.42" AND status == 401
+| STATS failed_logins = COUNT(*) BY month = DATE_TRUNC(1 month, @timestamp)
 | SORT month
