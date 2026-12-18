@@ -101,7 +101,7 @@ Either way, the policy allows only `s3:GetObject` on `web_logs_archive/*` and `s
 
 ### 5. Register the files (dataset)
 
-In Kibana Dev Tools, run [elastic/dataset.console](elastic/dataset.console) with your bucket name and Region:
+In Kibana Dev Tools, run [elastic/dataset.console](elastic/dataset.console) with your bucket name:
 
 ```
 PUT /_query/dataset/web_logs_archive
@@ -109,13 +109,12 @@ PUT /_query/dataset/web_logs_archive
   "data_source": "s3-weblogs",
   "resource": "s3://<BUCKET>/web_logs_archive/**/*.parquet",
   "settings": {
-    "partition_detection": "hive",
-    "region": "<BUCKET_REGION>"
+    "partition_detection": "hive"
   }
 }
 ```
 
-Use the name of your own data source in `data_source`. `partition_detection: hive` turns the `year=` and `month=` folder names into columns. You don't define a mapping; the schema is read from the files.
+Use the name of your own data source in `data_source`. `partition_detection: hive` turns the `year=` and `month=` folder names into columns. You don't define a mapping; the schema is read from the files. The bucket's Region is detected automatically, so there is no `region` setting here; if you need to set one, add `"region": "<your-bucket-region>"` inside `settings`.
 
 You can also create the dataset in Kibana under **ES|QL Data Federation > Datasets > Add dataset**. The resource must end with the file pattern, `**/*.parquet`, not at the folder. On the Schema step, enter `@timestamp` as the date field so the Kibana time picker works on the dataset.
 
@@ -169,7 +168,7 @@ The script asks you to type the bucket name before it deletes anything.
 | Problem | Likely cause |
 |---|---|
 | `InvalidBucketName` | The dataset path still has a placeholder. Use the real bucket name, without angle brackets. |
-| `unknown field [region]` | `region` must be inside `settings`. |
+| `unknown field [region]` | If you set `region`, it must be inside `settings`. |
 | `403 Access Denied` when you query | The dataset path and the IAM policy prefix don't match, or `s3:ListBucket` is missing. Check with `aws s3 ls "s3://$BUCKET/web_logs_archive/" --recursive`. |
 | Federated identity fails | The audience (`sts.amazonaws.com`) and subject (`project:<id>` or `deployment:<id>`) must match exactly. |
 | `Glob pattern matched no files`, or rows with no fields | The dataset's resource is wrong. It must end with `**/*.parquet`. |

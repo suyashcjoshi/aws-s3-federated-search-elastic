@@ -64,11 +64,7 @@ main() {
     print_step "Bucket already exists"
   else
     print_step "Creating bucket..."
-    if [ "$AWS_REGION" = "us-east-1" ]; then
-      aws s3 mb "s3://$BUCKET_NAME"
-    else
-      aws s3 mb "s3://$BUCKET_NAME" --region "$AWS_REGION"
-    fi
+    aws s3 mb "s3://$BUCKET_NAME" --region "$AWS_REGION"
     print_step "Bucket created: $BUCKET_NAME"
   fi
 
