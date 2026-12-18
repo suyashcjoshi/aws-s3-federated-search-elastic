@@ -8,7 +8,7 @@
 
 PUT /_query/dataset/web_logs_archive
 {
-  "data_source": "s3_federation",
+  "data_source": "s3-weblogs",
   "resource": "s3://<BUCKET>/web_logs_archive/**/*.parquet",
   "settings": {
     "partition_detection": "hive",

@@ -122,7 +122,7 @@ Role ARN (paste into Kibana's "Role ARN" field, or use in the request below):
   $ROLE_ARN
 
 Kibana Dev Tools:
-  PUT /_query/data_source/s3_federation
+  PUT /_query/data_source/s3-weblogs
   {
     "type": "s3",
     "settings": {

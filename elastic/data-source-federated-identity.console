@@ -4,7 +4,7 @@
 # You can also do this step in the Kibana UI:
 #   Data management > ES|QL Data Federation > Connect data source > Amazon S3
 
-PUT /_query/data_source/s3_federation
+PUT /_query/data_source/s3-weblogs
 {
   "type": "s3",
   "description": "Web log archive for the ES|QL Data Federation demo",
@@ -15,4 +15,4 @@ PUT /_query/data_source/s3_federation
   }
 }
 
-GET /_query/data_source/s3_federation
+GET /_query/data_source/s3-weblogs

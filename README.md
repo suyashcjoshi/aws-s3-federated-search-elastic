@@ -84,7 +84,7 @@ This creates the `web_logs` index. You should see `"errors":false` and a count o
 bash iam/setup-federated-identity.sh "$BUCKET" "<JWT_ISSUER_URL>" "<SUBJECT>"
 ```
 
-3. Paste the role ARN the script prints into the Kibana flyout, name the data source `s3_federation`, and click **Connect**. Or run [elastic/data-source-federated-identity.console](elastic/data-source-federated-identity.console) in Dev Tools.
+3. Paste the role ARN the script prints into the Kibana flyout, name the data source `s3-weblogs`, and click **Connect**. Or run [elastic/data-source-federated-identity.console](elastic/data-source-federated-identity.console) in Dev Tools.
 
 The flyout's **Manual** option also shows three AWS CLI commands that do the same as the script: create the identity provider, the read policy and the role. Run all three in the same shell session, because each one uses variables set by the one before, and replace the bucket, policy and role name placeholders first. The **CloudFormation** option creates the identity provider and the role, but the role has no permissions: attach a read policy such as [iam/s3-federation-policy-template.json](iam/s3-federation-policy-template.json) before you query.
 
@@ -106,7 +106,7 @@ In Kibana Dev Tools, run [elastic/dataset.console](elastic/dataset.console) with
 ```
 PUT /_query/dataset/web_logs_archive
 {
-  "data_source": "s3_federation",
+  "data_source": "s3-weblogs",
   "resource": "s3://<BUCKET>/web_logs_archive/**/*.parquet",
   "settings": {
     "partition_detection": "hive",
